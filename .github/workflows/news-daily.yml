@@ -6,6 +6,11 @@ on:
         description: Send videos to Telegram
         type: boolean
         default: false
+  pull_request:
+    paths:
+      - 'news*.py'
+      - 'tests/test_newsroom.py'
+      - '.github/workflows/news-daily.yml'
   schedule:
     - cron: '30 3 * * *'
 permissions:
