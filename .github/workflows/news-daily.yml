@@ -9,6 +9,9 @@ on:
   pull_request:
     paths:
       - 'news*.py'
+      - 'voice.py'
+      - 'quality.py'
+      - 'story_agents.py'
       - 'tests/test_newsroom.py'
       - '.github/workflows/news-daily.yml'
   schedule:
@@ -32,7 +35,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
-          pip install 'Pillow>=10,<12' pytest
+          pip install 'Pillow>=10,<12' pytest 'edge-tts>=7,<8'
       - name: Test
         run: python -m pytest tests/test_newsroom.py -q
       - name: Produce
