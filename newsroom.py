@@ -105,7 +105,15 @@ def rank(items,limit=8):
                   corroboration_count=len({x["source"] for x in group}))
         ranked.append(best)
     ranked.sort(key=lambda x:(-x["score"],x["age_hours"]))
-    return ranked[:limit]
+    # Avoid letting one publisher dominate the briefing when alternatives exist.
+    selected=[];counts={};remaining=[]
+    for item in ranked:
+        source=item["source"]
+        if counts.get(source,0)<3:
+            selected.append(item);counts[source]=counts.get(source,0)+1
+        else:remaining.append(item)
+    if len(selected)<limit:selected.extend(remaining[:limit-len(selected)])
+    return selected[:limit]
 
 def research(region):
     items,errors=[],[]

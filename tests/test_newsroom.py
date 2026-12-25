@@ -80,3 +80,18 @@ def test_thumbnail_and_caption_chunks_are_mobile_safe(tmp_path):
         assert im.size==(1280,720)
     chunks=caption_chunks("This is a long sentence designed to become several short mobile subtitle lines without excessive width.")
     assert chunks and all(len(chunk)<=36 and len(chunk.split())<=7 for chunk in chunks)
+
+def test_rank_limits_source_dominance_when_alternatives_exist():
+    from newsroom import rank
+    items=[]
+    for i in range(5):
+        items.append({"title":f"Publisher A unique report topic {i}","url":f"https://a.example/{i}",
+          "age_hours":i+1,"description":"A detailed publisher summary.","source":"a.example"})
+    for i in range(3):
+        items.append({"title":f"Publisher B distinct report topic {i}","url":f"https://b.example/{i}",
+          "age_hours":i+2,"description":"A detailed publisher summary.","source":"b.example"})
+    selected=rank(items,limit=8)
+    counts={}
+    for item in selected:counts[item["source"]]=counts.get(item["source"],0)+1
+    assert len(selected)==8
+    assert counts["a.example"]<=3
