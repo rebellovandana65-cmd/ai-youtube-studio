@@ -1,14 +1,21 @@
 """Optional source-grounded AI scriptwriter and hook evaluator."""
 import json,os,urllib.request
+from pathlib import Path
 
-def generate(region,stories):
+def generate(region,stories,memory_path=None):
     key=os.getenv("GEMINI_API_KEY","").strip()
     fallback=[]
     for s in stories:
         body=s.get("description") or "The publisher feed contains a headline but no further summary."
         fallback.append("According to "+s["source"].removeprefix("www.")+", "+s["title"]+". "+body+
           (" This is also listed by "+", ".join(s.get("corroborating_sources",[]))+"." if s.get("corroboration_count",1)>1 else " This remains a single-source report."))
-    default_hook=f"Here is what matters in {region.title()} news today."
+    memory={}
+    if memory_path and Path(memory_path).exists():
+        try: memory=json.loads(Path(memory_path).read_text())
+        except Exception: memory={}
+    preferred=memory.get("preferred_hook_style","direct")
+    templates={"direct":f"Here is what matters in {region.title()} news today.","question":f"What changed in {region.title()} today? Here are the key headlines.","number":f"{len(stories)} {region.title()} headlines you need to know today.","specific":"First, the headline: "+stories[0]["title"]+"."}
+    default_hook=templates.get(preferred,templates["direct"])
     if not key:return fallback,default_hook,"extractive_fallback"
     model=os.getenv("GEMINI_MODEL") or "gemini-3.8-flash"
     prompt=("Write a concise, engaging but non-sensational news Shorts script. Return JSON exactly with "
@@ -16,7 +23,7 @@ def generate(region,stories):
       "selected_hook (one of those strings). Use only facts explicitly present in the supplied title/summary. "
       "Do not add causes, consequences, statistics, quotes, context or predictions absent from source text. "
       "When a summary is missing, say the publisher has not provided more detail in the feed. Keep attribution "
-      "clear. Never use misleading clickbait. Rank hooks for clarity and specificity, not claimed virality. "
+      "clear. Never use misleading clickbait. Rank hooks for clarity and specificity, not claimed virality. Past retention preference: " + preferred + ". "
       "Region: "+region+"; source data: "+json.dumps(stories))
     body=json.dumps({"contents":[{"parts":[{"text":prompt}]}],
       "generationConfig":{"responseMimeType":"application/json","temperature":0.35}}).encode()
