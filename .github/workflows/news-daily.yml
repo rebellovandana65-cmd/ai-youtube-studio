@@ -74,8 +74,16 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
         run: python analytics.py ${{ matrix.region }}
+      - name: Upload analytics feedback
+        if: ${{ success() && github.event_name == 'schedule' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: analytics-${{ matrix.region }}-${{ github.run_id }}
+          path: output/${{ matrix.region }}/analytics.json
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Telegram
-        if: ${{ success() && (github.event_name == 'schedule' || inputs.telegram) }}
+        if: ${{ success() && (github.event_name == 'schedule' || inputs.telegram) && secrets.TELEGRAM_BOT_TOKEN != '' && secrets.TELEGRAM_CHAT_ID != '' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
