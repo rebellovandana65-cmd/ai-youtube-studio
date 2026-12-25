@@ -9,12 +9,10 @@ def fetch(url):
     req=urllib.request.Request(url,headers={"User-Agent":"NewsStudio/1.0 (licensed editorial illustrations)"})
     with urllib.request.urlopen(req,timeout=8) as response:return response.read(12000000)
 
-def terms(s):return set(w for w in re.findall(r"[a-z]{4,}",s.lower()) if w not in STOP)
+def ordered_terms(s):return list(dict.fromkeys(w for w in re.findall(r"[a-z]{4,}",s.lower()) if w not in STOP))\ndef terms(s):return set(ordered_terms(s))
 
 def illustration(title,dest):
-    target=terms(title)
-    if not target:return None
-    queries=[" ".join(list(target)[:3])," ".join(list(target)[:2])]
+    ordered=ordered_terms(title);target=set(ordered)\n    if len(target)<2:return None\n    # Keep the query deterministic; prefer the first meaningful headline terms.\n    queries=["\\""+ " ".join(ordered[:4]) +"\\""," ".join(ordered[:3])]
     best=None
     try:
         for query in queries:
@@ -33,14 +31,14 @@ def illustration(title,dest):
                 desc=meta.get("ImageDescription",{}).get("value","")
                 searchable=terms(name+" "+re.sub(r"<[^>]*>"," ",desc))
                 relevance=len(target&searchable)/max(1,len(target))
-                if relevance<.18:continue
+                if relevance<.35:continue
                 raw=fetch(url)
                 im=Image.open(io.BytesIO(raw)).convert("RGB")
                 sharpness=ImageStat.Stat(im.filter(ImageFilter.FIND_EDGES)).stddev
                 if max(sharpness)<8:continue
                 score=relevance+min(.2,info.get("width",0)/10000)
                 if best is None or score>best[0]:best=(score,im,meta,license,info,relevance,sharpness)
-            if best and best[5]>=.35:break
+            if best and best[5]>=.5:break
         if not best:return None
         _,im,meta,license,info,relevance,sharpness=best
         im.thumbnail((1600,1200));im.save(dest,"JPEG",quality=90)
