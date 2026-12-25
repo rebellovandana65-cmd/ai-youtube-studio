@@ -1,6 +1,7 @@
 """Source-backed news research, ranking and conservative narration."""
 import argparse, datetime as dt, email.utils, html, json, re, urllib.request
 import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -51,6 +52,28 @@ def parse_feed(data, now):
           published=published.isoformat(),age_hours=round(age,2),source=domain))
     return out
 
+
+class MetaSummary(HTMLParser):
+    def __init__(self):
+        super().__init__();self.values=[]
+    def handle_starttag(self,tag,attrs):
+        if tag.lower()!="meta":return
+        a={k.lower():v for k,v in attrs}
+        key=(a.get("name") or a.get("property") or "").lower()
+        if key in ("description","og:description","twitter:description") and a.get("content"):
+            self.values.append(plain(a["content"]))
+
+def article_summary(url):
+    try:
+        req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0 (compatible; NewsStudio/1.0)"})
+        with urllib.request.urlopen(req,timeout=12) as response:
+            if "text/html" not in response.headers.get("Content-Type",""):return ""
+            data=response.read(1000000).decode("utf-8","replace")
+        parser=MetaSummary();parser.feed(data)
+        return next((x for x in parser.values if len(x)>50), "")[:500]
+    except Exception:
+        return ""
+
 def similarity(a,b):
     wa=set(re.findall(r"[a-z0-9]+",a.lower()))-{"the","and","for","from","with","after","before","says"}
     wb=set(re.findall(r"[a-z0-9]+",b.lower()))-{"the","and","for","from","with","after","before","says"}
@@ -91,6 +114,9 @@ def research(region):
     if selected:
         from factcheck import corroborate
         selected=corroborate(selected)
+        for story in selected:
+            if not story.get("description"):
+                story["description"]=article_summary(story["url"])
     if not selected: raise RuntimeError("No fresh source-backed stories: "+"; ".join(errors))
     return selected,errors
 
