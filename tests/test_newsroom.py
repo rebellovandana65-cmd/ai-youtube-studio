@@ -68,3 +68,15 @@ def test_main_writes_story_quality_report(tmp_path,monkeypatch):
     report=json.loads((tmp_path/"india"/"story-quality.json").read_text())
     assert report["stories_selected"]==1
     assert any("human verification" in warning for warning in report["warnings"])
+
+def test_thumbnail_and_caption_chunks_are_mobile_safe(tmp_path):
+    from PIL import Image
+    from news_render import make_thumbnail,caption_chunks
+    story={"title":"National science agency announces a major new research programme",
+      "source":"example.org","source_name":"Example News"}
+    target=tmp_path/"thumbnail.png"
+    make_thumbnail("india",story,target)
+    with Image.open(target) as im:
+        assert im.size==(1280,720)
+    chunks=caption_chunks("This is a long sentence designed to become several short mobile subtitle lines without excessive width.")
+    assert chunks and all(len(chunk)<=36 and len(chunk.split())<=7 for chunk in chunks)
