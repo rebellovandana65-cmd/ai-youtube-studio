@@ -16,12 +16,7 @@ def review(region,stories,out):
     else:
         try:
             size=video.stat().st_size
-            start=request(f"{BASE}/upload/v1beta/files?key={key}","POST",
-              {"X-Goog-Upload-Protocol":"resumable","X-Goog-Upload-Command":"start",
-               "X-Goog-Upload-Header-Content-Length":str(size),
-               "X-Goog-Upload-Header-Content-Type":"video/mp4","Content-Type":"application/json"},
-              json.dumps({"file":{"display_name":f"{region}-news-review"}}).encode())
-            # The resumable URL is returned in response headers, so use urllib's opener directly.
+            # Resumable upload URL is returned in response headers.
             req=urllib.request.Request(f"{BASE}/upload/v1beta/files?key={key}",data=json.dumps({"file":{"display_name":f"{region}-news-review"}}).encode(),
               headers={"X-Goog-Upload-Protocol":"resumable","X-Goog-Upload-Command":"start",
                        "X-Goog-Upload-Header-Content-Length":str(size),

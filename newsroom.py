@@ -112,8 +112,10 @@ def script(items):
         attribution=f"According to {s['source'].removeprefix('www.')}, "
         body=s["description"]
         if not body: body="The available feed provides the headline but no further verified detail. See the linked report for the full story."
-        corroboration=("This report is also listed by "+", ".join(s["corroborating_sources"])+". "
-                       if s["corroboration_count"]>1 else "This is currently a single-source report. ")
+        sources=s.get("corroborating_sources",[s["source"]])
+        count=s.get("corroboration_count",len(set(sources)))
+        corroboration=("This report is also listed by "+", ".join(sources)+". "
+                       if count>1 else "This is currently a single-source report. ")
         result.append(dict(s,narration=(attribution+s["title"]+". "+body+" "+corroboration).strip()))
     return result
 
