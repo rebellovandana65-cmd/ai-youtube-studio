@@ -74,6 +74,16 @@ def card(region,story,index,total,target,photo=None,hook=False):
     d.rectangle((64,1580,64+int(952*index/max(1,total)),1588),fill=accent)
     d.text((64,1660),"READ THE SOURCES  •  CONTEXT BEFORE CONCLUSIONS",font=f(21),fill="#9bb0c6")
     im.save(target)
+def caption_chunks(text,max_chars=36,max_words=7):
+    result=[];line=[]
+    for word in text.split():
+        candidate=" ".join(line+[word])
+        if line and (len(candidate)>max_chars or len(line)>=max_words):
+            result.append(" ".join(line));line=[word]
+        else:line.append(word)
+    if line:result.append(" ".join(line))
+    return result
+
 def stamp(t):
     ms=round(t*1000);h,ms=divmod(ms,3600000);m,ms=divmod(ms,60000);s,ms=divmod(ms,1000)
     return f"{h:02}:{m:02}:{s:02},{ms:03}"
@@ -96,7 +106,7 @@ def render(region,stories,out,hook):
             credit=illustration(s["title"],photo)
         if credit:credits.append(credit)
         card(region,s,i,len(stories),img,photo if credit else None)
-        words=s["narration"].split();chunks=[" ".join(words[j:j+7]) for j in range(0,len(words),7)];t=cursor
+        words=s["narration"].split();chunks=caption_chunks(s["narration"]);t=cursor
         for chunk in chunks:
             end=t+duration*len(chunk.split())/max(1,len(words))
             captions.append(f"{len(captions)+1}\n{stamp(t)} --> {stamp(end)}\n{chunk}\n");t=end
@@ -110,7 +120,7 @@ def render(region,stories,out,hook):
     listing=work/"concat.txt";listing.write_text("".join(f"file 'seg{i}.mp4'\n" for i in range(len(segments))))
     music=work/"bed.wav";make_music(music,cursor)
     sub=str(out/"captions.srt").replace("\\","/").replace(":","\\:")
-    vf=f"subtitles='{sub}':force_style='FontName=DejaVu Sans,FontSize=22,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101824,BorderStyle=3,BackColour=&H90081018,Alignment=2,MarginV=180'"
+    vf=f"subtitles='{sub}':original_size=1080x1920:force_style='FontName=DejaVu Sans,FontSize=42,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101824,Outline=2,BorderStyle=3,BackColour=&H90081018,Alignment=2,MarginV=220'"
     run(["ffmpeg","-loglevel","error","-y","-f","concat","-safe","0","-i",listing,"-i",music,
       "-filter_complex",f"[0:v]{vf}[v];[0:a]asplit=2[sc][voice];[1:a]volume=0.22[bed];[bed][sc]sidechaincompress=threshold=0.02:ratio=8[duck];[duck][voice]amix=inputs=2:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11[a]",
       "-map","[v]","-map","[a]","-c:v","libx264","-preset","veryfast","-crf","21","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-movflags","+faststart","-t",f"{cursor:.3f}",out/"news.mp4"])
