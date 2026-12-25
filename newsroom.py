@@ -166,7 +166,22 @@ def main():
     render(a.region,stories,out,hook)
     from news_review import review
     result=review(a.region,stories,out)
-    if result.get("status")=="failed" or result.get("pass") is False:
+    if result.get("status")=="failed":
         raise RuntimeError("Editorial review failed; inspect editorial-review.json")
+    if result.get("pass") is False:
+        # One bounded editorial repair: revert to source-extractive narration and
+        # original vector scenes, then rerun technical and multimodal review.
+        import os
+        os.environ["NEWS_DISABLE_IMAGES"]="1"
+        stories=script(stories)
+        hook=make_hook(a.region,stories)
+        (out/"stories.json").write_text(json.dumps({"stories":stories,"feed_errors":errors,
+          "opening_hook":hook,"repair_attempted":True},indent=2),encoding="utf-8")
+        render(a.region,stories,out,hook)
+        result=review(a.region,stories,out)
+        result["repair_attempted"]=True
+        (out/"editorial-review.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
+        if result.get("status")=="failed" or result.get("pass") is False:
+            raise RuntimeError("Editorial review failed after one repair attempt; inspect review report")
 
 if __name__=="__main__": main()

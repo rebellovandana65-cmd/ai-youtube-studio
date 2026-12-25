@@ -90,7 +90,8 @@ def render(region,stories,out,hook):
         if cursor+duration+0.35>175:break
         img=work/f"card{i}.png"
         from news_media import illustration
-        photo=work/f"photo{i}.jpg";credit=illustration(s["title"],photo)
+        photo=work/f"photo{i}.jpg";credit=None
+        if __import__("os").getenv("NEWS_DISABLE_IMAGES")!="1":credit=illustration(s["title"],photo)
         if credit:credits.append(credit)
         card(region,s,i,len(stories),img,photo if credit else None)
         words=s["narration"].split();chunks=[" ".join(words[j:j+7]) for j in range(0,len(words),7)];t=cursor
