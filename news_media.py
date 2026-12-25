@@ -7,14 +7,14 @@ ALLOWED={"CC BY 4.0","CC BY-SA 4.0","CC0","Public domain","CC BY 3.0","CC BY-SA 
 
 def fetch(url):
     req=urllib.request.Request(url,headers={"User-Agent":"NewsStudio/1.0 (licensed editorial illustrations)"})
-    with urllib.request.urlopen(req,timeout=18) as response:return response.read(12000000)
+    with urllib.request.urlopen(req,timeout=8) as response:return response.read(12000000)
 
 def terms(s):return set(w for w in re.findall(r"[a-z]{4,}",s.lower()) if w not in STOP)
 
 def illustration(title,dest):
     target=terms(title)
     if not target:return None
-    queries=[" ".join(list(target)[:3])," ".join(list(target)[1:4])," ".join(list(target)[:2])]
+    queries=[" ".join(list(target)[:3])," ".join(list(target)[:2])]
     best=None
     try:
         for query in queries:

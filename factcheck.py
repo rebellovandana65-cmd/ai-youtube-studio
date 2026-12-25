@@ -10,7 +10,7 @@ def discover(story):
     url="https://api.gdeltproject.org/api/v2/doc/doc?"+urllib.parse.urlencode(params)
     req=urllib.request.Request(url,headers={"User-Agent":"NewsStudio/1.0"})
     try:
-        with urllib.request.urlopen(req,timeout=15) as response:data=json.load(response)
+        with urllib.request.urlopen(req,timeout=8) as response:data=json.load(response)
         matches=[]
         target=words(story["title"])
         for article in data.get("articles",[]):

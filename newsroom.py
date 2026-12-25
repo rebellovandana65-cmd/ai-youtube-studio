@@ -66,7 +66,7 @@ class MetaSummary(HTMLParser):
 def article_summary(url):
     try:
         req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0 (compatible; NewsStudio/1.0)"})
-        with urllib.request.urlopen(req,timeout=12) as response:
+        with urllib.request.urlopen(req,timeout=8) as response:
             if "text/html" not in response.headers.get("Content-Type",""):return ""
             data=response.read(1000000).decode("utf-8","replace")
         parser=MetaSummary();parser.feed(data)
