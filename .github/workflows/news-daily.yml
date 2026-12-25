@@ -20,6 +20,9 @@ on:
       - '.github/workflows/news-daily.yml'
   schedule:
     - cron: '30 3 * * *'
+concurrency:
+  group: news-studio-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
