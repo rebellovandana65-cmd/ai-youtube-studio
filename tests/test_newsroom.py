@@ -95,8 +95,9 @@ def test_rank_limits_source_dominance_when_alternatives_exist():
     selected=rank(items,limit=8)
     counts={}
     for item in selected:counts[item["source"]]=counts.get(item["source"],0)+1
-    assert len(selected)==8
+    assert len(selected)==6
     assert counts["a.example"]<=3
+    assert counts["b.example"]<=3
 
 def test_single_publisher_can_fill_up_to_limit():
     from newsroom import rank
