@@ -84,6 +84,29 @@ def caption_chunks(text,max_chars=36,max_words=7):
     if line:result.append(" ".join(line))
     return result
 
+def make_thumbnail(region,story,target):
+    im=Image.new("RGB",(1280,720),"#071321");d=ImageDraw.Draw(im)
+    accent="#ffbd45" if region=="india" else "#43d9e8"
+    d.rectangle((0,0,1280,14),fill=accent)
+    for x in range(20,1280,100):d.line((x,30,x,690),fill="#10243a",width=1)
+    for y in range(40,720,80):d.line((20,y,1260,y),fill="#10243a",width=1)
+    d.text((62,48),"NEWS DESK  /  "+region.upper(),font=ImageFont.truetype(BOLD,28),fill=accent)
+    d.text((62,125),"TODAY'S TOP STORY",font=ImageFont.truetype(BOLD,25),fill="#a9bdcf")
+    size=62;lines=[]
+    while size>=40:
+        font=ImageFont.truetype(BOLD,size);lines=wrap(d,story["title"],font,820)
+        if len(lines)<=4 and len(lines)*int(size*1.18)<=340:break
+        size-=2
+    y=190
+    for line in lines[:4]:
+        d.text((62,y),line,font=font,fill="white");y+=int(size*1.18)
+    from visuals import draw_category
+    draw_category(d,category(story["title"]),1080,380,accent)
+    d.rounded_rectangle((62,625,1218,680),radius=12,fill="#10243a",outline="#29445d",width=2)
+    d.text((88,637),(story.get("source_name") or story["source"].removeprefix("www."))[:55],font=ImageFont.truetype(BOLD,24),fill="#edf4fb")
+    d.text((1010,640),"DAILY BRIEF",font=ImageFont.truetype(BOLD,20),fill=accent)
+    im.save(target,format="PNG",optimize=True)
+
 def stamp(t):
     ms=round(t*1000);h,ms=divmod(ms,3600000);m,ms=divmod(ms,60000);s,ms=divmod(ms,1000)
     return f"{h:02}:{m:02}:{s:02},{ms:03}"
@@ -124,10 +147,10 @@ def render(region,stories,out,hook):
     run(["ffmpeg","-loglevel","error","-y","-f","concat","-safe","0","-i",listing,"-i",music,
       "-filter_complex",f"[0:v]{vf}[v];[0:a]asplit=2[sc][voice];[1:a]volume=0.22[bed];[bed][sc]sidechaincompress=threshold=0.02:ratio=8[duck];[duck][voice]amix=inputs=2:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11[a]",
       "-map","[v]","-map","[a]","-c:v","libx264","-preset","veryfast","-crf","21","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-movflags","+faststart","-t",f"{cursor:.3f}",out/"news.mp4"])
-    result=inspect(out/"news.mp4",out/"captions.srt")
+    make_thumbnail(region,rendered[0],out/"thumbnail.png")\n    result=inspect(out/"news.mp4",out/"captions.srt",out/"thumbnail.png")
     if not result["pass"]:
         from quality import repair
-        result=repair(out/"news.mp4",out/"captions.srt");result["repair_attempted"]=True
+        result=repair(out/"news.mp4",out/"captions.srt");result["repair_attempted"]=True\n        result=inspect(out/"news.mp4",out/"captions.srt",out/"thumbnail.png")
     result["voice_engines"]=sorted(set(voice_modes))
     (out/"quality-report.json").write_text(json.dumps(result,indent=2))
     if not result["pass"]:raise RuntimeError("Video QC failed: "+str(result["issues"]))
@@ -137,4 +160,4 @@ def render(region,stories,out,hook):
     (out/"metadata.json").write_text(json.dumps(meta,indent=2))
     (out/"credits.json").write_text(json.dumps(credits,indent=2))
     (out/"voice-report.json").write_text(json.dumps({"engines":voice_modes},indent=2))
-    card(region,rendered[0],1,len(rendered),out/"thumbnail.png",hook=True)
+

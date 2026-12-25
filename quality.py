@@ -6,7 +6,7 @@ def probe(video):
     raw=subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(video)],text=True)
     return json.loads(raw)
 
-def inspect(video,srt):
+def inspect(video,srt,thumbnail=None):
     video=Path(video);srt=Path(srt);issues=[]
     if not video.exists() or video.stat().st_size<100000:return {"pass":False,"issues":["missing or implausibly small MP4"]}
     data=probe(video);streams=data["streams"];v=next((x for x in streams if x["codec_type"]=="video"),{})
@@ -43,7 +43,7 @@ def inspect(video,srt):
     peak=re.search(r"max_volume:\s*(-?[0-9.]+) dB",audio_check.stderr)
     if not mean or float(mean.group(1))<-50:issues.append("audio absent or near-silent")
     if peak and float(peak.group(1))>0:issues.append("audio clipping detected")
-    return {"pass":not issues,"issues":issues,"duration_seconds":round(duration,2),
+    thumbnail_size=None\n    if thumbnail:\n        try:\n            from PIL import Image\n            with Image.open(thumbnail) as im:thumbnail_size=list(im.size)\n            if thumbnail_size != [1280,720]:issues.append("thumbnail must be 1280x720 (16:9)")\n        except Exception:issues.append("thumbnail missing or unreadable")\n    return {"pass":not issues,"issues":issues,"thumbnail_size":thumbnail_size,"duration_seconds":round(duration,2),
       "resolution":f"{v.get('width')}x{v.get('height')}","video_codec":v.get("codec_name"),
       "audio_codec":audio.get("codec_name"),"fps":v.get("avg_frame_rate"),
       "bytes":video.stat().st_size,"subtitle_blocks":len(blocks),
