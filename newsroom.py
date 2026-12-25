@@ -147,7 +147,7 @@ def script(items):
 
 def metadata(region,stories,hook):
     return {"title":f"{region.title()} News Brief: {stories[0]['title']}"[:100],
-      "description":"Source-attributed news briefing. Verify developing stories with the linked publishers.\n\n"+
+      "description":"Source-attributed news briefing. Verify developing stories with the linked publishers.\nOPENING_HOOK: "+hook+"\n\n"+
       "\n".join(f"{s['title']} — {s['url']}" for s in stories),
       "hashtags":["#News","#India" if region=="india" else "#WorldNews","#Shorts"],
       "thumbnail_text":region.upper()+" NEWS BRIEF","opening_hook":hook,
