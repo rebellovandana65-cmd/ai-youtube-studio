@@ -157,8 +157,10 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--region",choices=FEEDS,required=True);p.add_argument("--output",default="output")
     a=p.parse_args();out=Path(a.output)/a.region;out.mkdir(parents=True,exist_ok=True)
-    stories,errors=research(a.region);stories=script(stories);hook=make_hook(a.region,stories)
-    (out/"stories.json").write_text(json.dumps({"stories":stories,"feed_errors":errors,"opening_hook":hook},indent=2),encoding="utf-8")
+    stories,errors=research(a.region)
+    narrations,hook,script_engine=__import__("script_agent").generate(a.region,stories)
+    stories=[dict(s,narration=narrations[i]) for i,s in enumerate(stories)]
+    (out/"stories.json").write_text(json.dumps({"stories":stories,"feed_errors":errors,"opening_hook":hook,"script_engine":script_engine},indent=2),encoding="utf-8")
     (out/"metadata.json").write_text(json.dumps(metadata(a.region,stories,hook),indent=2),encoding="utf-8")
     from news_render import render
     render(a.region,stories,out,hook)
