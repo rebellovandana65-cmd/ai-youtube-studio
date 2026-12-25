@@ -117,11 +117,12 @@ def research(region):
         except Exception as exc: errors.append(f"{url}: {type(exc).__name__}")
     selected=rank(items)
     if selected:
-        from factcheck import corroborate
-        selected=corroborate(selected)
+        # Enrich missing feed summaries before checking figures and claim overlap.
         for story in selected:
             if not story.get("description"):
                 story["description"]=article_summary(story["url"])
+        from factcheck import corroborate
+        selected=corroborate(selected)
     if not selected: raise RuntimeError("No fresh source-backed stories: "+"; ".join(errors))
     return selected,errors
 
