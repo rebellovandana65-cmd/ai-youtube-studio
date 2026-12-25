@@ -55,7 +55,7 @@ def repair(video,srt):
     # Clamp SRT cue times to the repaired duration and discard malformed cues.
     if srt.exists():
         blocks=[]
-        for block in srt.read_text(encoding="utf-8").strip().split("\\n\\n"):
+        for block in srt.read_text(encoding="utf-8").strip().split("\n\n"):
             lines=block.splitlines()
             if len(lines)<3 or "-->" not in lines[1]: continue
             try:
@@ -67,7 +67,7 @@ def repair(video,srt):
                 def stamp2(t):
                     ms=round(t*1000);h,ms=divmod(ms,3600000);m,ms=divmod(ms,60000);ss,ms=divmod(ms,1000)
                     return f"{h:02}:{m:02}:{ss:02},{ms:03}"
-                blocks.append(f"{len(blocks)+1}\\n{stamp2(start)} --> {stamp2(end)}\\n"+"\\n".join(lines[2:]))
+                blocks.append(f"{len(blocks)+1}\n{stamp2(start)} --> {stamp2(end)}\n"+"\n".join(lines[2:]))
             except Exception: continue
-        srt.write_text("\\n\\n".join(blocks)+"\\n",encoding="utf-8")
+        srt.write_text("\n\n".join(blocks)+"\n",encoding="utf-8")
     return inspect(video,srt)
