@@ -52,3 +52,19 @@ def test_metadata_has_source_and_short_title():
 def test_numeric_claims_are_detected_for_fact_check():
     from factcheck import numeric_claims
     assert numeric_claims("The rate rose 12.5% in 2026") == {"12.5%", "2026"}
+
+def test_main_writes_story_quality_report(tmp_path,monkeypatch):
+    import json,sys,newsroom,script_agent,news_render,news_review
+    story={"title":"National science agency announces new research programme",
+      "url":"https://example.org/story","source":"example.org","source_name":"Example News",
+      "description":"The agency announced a new research programme today.",
+      "age_hours":1,"corroboration_count":1,"fact_check_status":"needs_human_review"}
+    monkeypatch.setattr(newsroom,"research",lambda region:([story],[]))
+    monkeypatch.setattr(script_agent,"generate",lambda *args:(["According to Example News, a new research programme was announced."],"Here is the key update.","test-fallback"))
+    monkeypatch.setattr(news_render,"render",lambda *args:None)
+    monkeypatch.setattr(news_review,"review",lambda *args:{"status":"not_run","pass":None})
+    monkeypatch.setattr(sys,"argv",["newsroom.py","--region","india","--output",str(tmp_path)])
+    newsroom.main()
+    report=json.loads((tmp_path/"india"/"story-quality.json").read_text())
+    assert report["stories_selected"]==1
+    assert any("human verification" in warning for warning in report["warnings"])
