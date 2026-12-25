@@ -83,13 +83,15 @@ def test_thumbnail_and_caption_chunks_are_mobile_safe(tmp_path):
 
 def test_rank_limits_source_dominance_when_alternatives_exist():
     from newsroom import rank
+    titles=["Solar mission reaches orbit after launch","National court issues landmark education ruling",
+      "Heavy rainfall warning issued across coastal districts","Central bank announces revised interest policy",
+      "New wildlife corridor approved in northern region","International summit opens on climate finance",
+      "Technology firm launches new data centre","Local football club reaches championship final"]
     items=[]
-    for i in range(5):
-        items.append({"title":f"Publisher A unique report topic {i}","url":f"https://a.example/{i}",
-          "age_hours":i+1,"description":"A detailed publisher summary.","source":"a.example"})
-    for i in range(3):
-        items.append({"title":f"Publisher B distinct report topic {i}","url":f"https://b.example/{i}",
-          "age_hours":i+2,"description":"A detailed publisher summary.","source":"b.example"})
+    for i,title in enumerate(titles):
+        source="a.example" if i<5 else "b.example"
+        items.append({"title":title,"url":f"https://{source}/{i}","age_hours":i+1,
+          "description":"A detailed publisher summary for this separate report.","source":source})
     selected=rank(items,limit=8)
     counts={}
     for item in selected:counts[item["source"]]=counts.get(item["source"],0)+1
