@@ -8,12 +8,15 @@ def fetch(url):
         return response.read(12000000)
 
 def illustration(title,dest):
-    words=re.findall(r"[A-Za-z]{4,}",title)[:5]
-    if not words: return None
-    params={"action":"query","generator":"search","gsrsearch":" ".join(words),
-            "gsrnamespace":6,"gsrlimit":8,"prop":"imageinfo",
-            "iiprop":"url|extmetadata|size","iiurlwidth":1200,"format":"json"}
+    stop={"the","and","for","from","with","after","before","says","will","this","that","have","over","into","their","thousands","people","today","news","what","when","where","who"}
+    words=[w for w in re.findall(r"[A-Za-z]{4,}",title.lower()) if w not in stop]
+    if not words:return None
+    queries=[" ".join(words[:3])," ".join(words[1:4])," ".join(words[:2])]
     try:
+      for query in queries:
+        params={"action":"query","generator":"search","gsrsearch":query,
+                "gsrnamespace":6,"gsrlimit":12,"prop":"imageinfo",
+                "iiprop":"url|extmetadata|size","iiurlwidth":1200,"format":"json"}
         data=json.loads(fetch("https://commons.wikimedia.org/w/api.php?"+urllib.parse.urlencode(params)))
         for page in data.get("query",{}).get("pages",{}).values():
             info=(page.get("imageinfo") or [{}])[0]

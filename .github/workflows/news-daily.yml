@@ -59,6 +59,21 @@ jobs:
             output/${{ matrix.region }}/thumbnail.png
           if-no-files-found: warn
           retention-days: 7
+      - name: YouTube upload
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.publish }}
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY_STATUS: ${{ vars.YOUTUBE_PRIVACY_STATUS }}
+        run: python youtube_publish.py output/${{ matrix.region }}/news.mp4 output/${{ matrix.region }}/metadata.json output/${{ matrix.region }}/thumbnail.png ${{ matrix.region }}
+      - name: Collect YouTube analytics
+        if: ${{ success() && github.event_name == 'schedule' }}
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: python analytics.py ${{ matrix.region }}
       - name: Telegram
         if: ${{ success() && (github.event_name == 'schedule' || inputs.telegram) }}
         env:

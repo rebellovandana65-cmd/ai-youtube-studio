@@ -25,8 +25,9 @@ def main():
       media_body=MediaFileUpload(str(video),mimetype="video/mp4",chunksize=8*1024*1024,resumable=True))
     response=None
     while response is None:status_part,response=request.next_chunk()
-    Path("output").mkdir(exist_ok=True)
-    Path("output/youtube-upload.json").write_text(json.dumps({"video_id":response["id"],"privacy":status,
+    region=sys.argv[4] if len(sys.argv)>4 else "news"
+    Path("output/"+region).mkdir(parents=True,exist_ok=True)
+    Path("output/"+region+"/youtube-upload.json").write_text(json.dumps({"video_id":response["id"],"privacy":status,
       "url":"https://youtu.be/"+response["id"]},indent=2))
     thumb=Path(sys.argv[3]) if len(sys.argv)>3 else None
     if thumb and thumb.exists():youtube.thumbnails().set(videoId=response["id"],media_body=MediaFileUpload(str(thumb))).execute()
