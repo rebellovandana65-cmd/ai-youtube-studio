@@ -1,0 +1,52 @@
+name: Daily verified news Shorts
+on:
+  workflow_dispatch:
+    inputs:
+      telegram:
+        description: Send videos to Telegram
+        type: boolean
+        default: false
+  schedule:
+    - cron: '30 3 * * *'
+permissions:
+  contents: read
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        region: [india, global]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
+          pip install 'Pillow>=10,<12' pytest
+      - name: Test
+        run: python -m pytest tests/test_newsroom.py -q
+      - name: Produce
+        run: python newsroom.py --region ${{ matrix.region }}
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: news-${{ matrix.region }}-${{ github.run_id }}
+          path: |
+            output/${{ matrix.region }}/news.mp4
+            output/${{ matrix.region }}/*.json
+            output/${{ matrix.region }}/*.srt
+            output/${{ matrix.region }}/thumbnail.png
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Telegram
+        if: ${{ github.event_name == 'schedule' || inputs.telegram }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scripts/send_telegram_video.py output/${{ matrix.region }}/news.mp4
