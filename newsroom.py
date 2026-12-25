@@ -18,6 +18,7 @@ FEEDS = {
   "https://www.theguardian.com/world/rss",
   "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
   "https://feeds.bbci.co.uk/news/business/rss.xml",
+  "https://news.google.com/rss/search?q=world+news+when%3A1d&hl=en-US&gl=US&ceid=US%3Aen",
  ],
 }
 TRUST={"bbc.co.uk":1.0,"bbc.com":1.0,"theguardian.com":.95,"nytimes.com":.95,
