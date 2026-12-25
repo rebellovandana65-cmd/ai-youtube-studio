@@ -147,10 +147,11 @@ def render(region,stories,out,hook):
     run(["ffmpeg","-loglevel","error","-y","-f","concat","-safe","0","-i",listing,"-i",music,
       "-filter_complex",f"[0:v]{vf}[v];[0:a]asplit=2[sc][voice];[1:a]volume=0.22[bed];[bed][sc]sidechaincompress=threshold=0.02:ratio=8[duck];[duck][voice]amix=inputs=2:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11[a]",
       "-map","[v]","-map","[a]","-c:v","libx264","-preset","veryfast","-crf","21","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-movflags","+faststart","-t",f"{cursor:.3f}",out/"news.mp4"])
-    make_thumbnail(region,rendered[0],out/"thumbnail.png")\n    result=inspect(out/"news.mp4",out/"captions.srt",out/"thumbnail.png")
     if not result["pass"]:
         from quality import repair
-        result=repair(out/"news.mp4",out/"captions.srt");result["repair_attempted"]=True\n        result=inspect(out/"news.mp4",out/"captions.srt",out/"thumbnail.png")
+    make_thumbnail(region,rendered[0],out/"thumbnail.png")
+        result=repair(out/"news.mp4",out/"captions.srt");result["repair_attempted"]=True
+        result=inspect(out/"news.mp4",out/"captions.srt",out/"thumbnail.png")
     result["voice_engines"]=sorted(set(voice_modes))
     (out/"quality-report.json").write_text(json.dumps(result,indent=2))
     if not result["pass"]:raise RuntimeError("Video QC failed: "+str(result["issues"]))
