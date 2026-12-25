@@ -97,3 +97,12 @@ def test_rank_limits_source_dominance_when_alternatives_exist():
     for item in selected:counts[item["source"]]=counts.get(item["source"],0)+1
     assert len(selected)==8
     assert counts["a.example"]<=3
+
+def test_single_publisher_can_fill_up_to_limit():
+    from newsroom import rank
+    titles=["Solar mission reaches orbit after launch","National court issues landmark education ruling",
+      "Heavy rainfall warning issued across coastal districts","Central bank announces revised interest policy",
+      "New wildlife corridor approved in northern region"]
+    items=[{"title":title,"url":f"https://a.example/{i}","age_hours":i+1,
+      "description":"A detailed summary.","source":"a.example"} for i,title in enumerate(titles)]
+    assert len(rank(items,limit=5))==5
