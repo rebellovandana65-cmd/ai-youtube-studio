@@ -17,7 +17,7 @@ FEEDS = {
   "https://feeds.bbci.co.uk/news/world/rss.xml",
   "https://www.theguardian.com/world/rss",
   "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
-  "https://feeds.bbci.co.uk/news/business/rss.xml",\n  "https://news.google.com/rss/search?q=world+news+when%3A1d&hl=en-US&gl=US&ceid=US%3Aen",
+  "https://feeds.bbci.co.uk/news/business/rss.xml",
  ],
 }
 TRUST={"bbc.co.uk":1.0,"bbc.com":1.0,"theguardian.com":.95,"nytimes.com":.95,
@@ -176,7 +176,6 @@ def main():
     stories,errors=research(a.region)
     narrations,hook,script_engine=__import__("script_agent").generate(a.region,stories,out/"strategy-memory.json")
     stories=[dict(s,narration=narrations[i]) for i,s in enumerate(stories)]
-    warnings=story_warnings(stories)\n    (out/"story-quality.json").write_text(json.dumps({"warnings":warnings,"publisher_domains":sorted({s.get("source","unknown") for s in stories}),"stories_selected":len(stories)},indent=2),encoding="utf-8")\n    warnings=story_warnings(stories)
     (out/"story-quality.json").write_text(json.dumps({"warnings":warnings,"publisher_domains":sorted({s.get("source","unknown") for s in stories}),"stories_selected":len(stories)},indent=2),encoding="utf-8")
     (out/"stories.json").write_text(json.dumps({"stories":stories,"feed_errors":errors,"opening_hook":hook,"script_engine":script_engine},indent=2),encoding="utf-8")
     (out/"metadata.json").write_text(json.dumps(metadata(a.region,stories,hook),indent=2),encoding="utf-8")
