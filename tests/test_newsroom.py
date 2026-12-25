@@ -15,9 +15,23 @@ def test_rank_deduplicates_and_corroborates():
     b=dict(title="India launches new research project today",url="https://example.net/b",age_hours=2,description="Other publisher summary.",source="example.net")
     ranked=rank([a,b,a])
     assert len(ranked)==1 and ranked[0]["corroboration_count"]==2
+    assert ranked[0]["score"]>0
 
-def test_hook_not_clickbait():
+def test_old_and_future_items_are_rejected():
+    base=dt.datetime(2026,12,25,14,tzinfo=dt.timezone.utc)
+    def feed(date):
+        return f"<rss><channel><item><title>New national science research project</title><link>https://example.org/story</link><description>Research summary text.</description><pubDate>{date}</pubDate></item></channel></rss>".encode()
+    assert parse_feed(feed("Mon, 21 Dec 2026 12:00:00 GMT"),base)==[]
+    assert parse_feed(feed("Sat, 26 Dec 2026 12:00:00 GMT"),base)==[]
+
+def test_hook_not_misleading():
     story=dict(title="Central bank announces policy decision",source="example.org",description="Summary",url="https://example.org/a",corroboration_count=1,corroborating_sources=["example.org"])
-    from newsroom import make_hook
     hook=make_hook("india",[story])
     assert "shocking" not in hook.lower()
+    assert "breaking" not in hook.lower()
+
+def test_metadata_has_source_and_short_title():
+    stories=[dict(title="A policy decision",url="https://example.org/story",source="example.org")]
+    result=metadata("global",stories,"A short hook")
+    assert result["title"] and len(result["title"])<=100
+    assert "https://example.org/story" in result["description"]
