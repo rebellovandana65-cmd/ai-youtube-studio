@@ -112,7 +112,8 @@ def rank(items,limit=8):
         if counts.get(source,0)<3:
             selected.append(item);counts[source]=counts.get(source,0)+1
         else:remaining.append(item)
-    # If only one publisher was available, use its remaining unique stories rather than returning an empty brief.\n    if len(counts)<=1 and len(selected)<limit:selected.extend(remaining[:limit-len(selected)])
+    # If only one publisher was available, use its remaining unique stories rather than returning an empty brief.
+    if len(counts)<=1 and len(selected)<limit:selected.extend(remaining[:limit-len(selected)])
     return selected[:limit]
 
 def research(region):
