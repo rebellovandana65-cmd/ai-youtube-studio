@@ -88,6 +88,9 @@ def research(region):
                 items.extend(parse_feed(response.read(5000000),dt.datetime.now(dt.timezone.utc)))
         except Exception as exc: errors.append(f"{url}: {type(exc).__name__}")
     selected=rank(items)
+    if selected:
+        from factcheck import corroborate
+        selected=corroborate(selected)
     if not selected: raise RuntimeError("No fresh source-backed stories: "+"; ".join(errors))
     return selected,errors
 

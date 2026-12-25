@@ -6,6 +6,10 @@ on:
         description: Send videos to Telegram
         type: boolean
         default: false
+      publish:
+        description: Upload as a YouTube video (private by default)
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'news*.py'
@@ -35,7 +39,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
-          pip install 'Pillow>=10,<12' pytest 'edge-tts>=7,<8'
+          pip install 'Pillow>=10,<12' pytest 'edge-tts>=7,<8' google-api-python-client google-auth
       - name: Test
         run: python -m pytest tests/test_newsroom.py -q
       - name: Produce
