@@ -1,26 +1,52 @@
-"""Optional YouTube Analytics feedback report using owner-authorized OAuth."""
-import datetime,json,os,sys
+"""YouTube Analytics feedback loop for future hook experiments."""
+import datetime,json,os,sys,re
 from pathlib import Path
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 
+def hook_style(description):
+    m=re.search(r"OPENING_HOOK:\s*(.+)",description or "",re.I)
+    hook=m.group(1).strip() if m else ""
+    if "?" in hook:return "question"
+    if re.search(r"\b\d+\b",hook):return "number"
+    if hook.lower().startswith(("here is","here's","first,")):return "direct"
+    return "specific" if hook else "unknown"
+
 def main():
     region=sys.argv[1] if len(sys.argv)>1 else "news"
+    folder=Path("output")/region;folder.mkdir(parents=True,exist_ok=True)
+    memory_path=folder/"strategy-memory.json"
     required=["YOUTUBE_CLIENT_ID","YOUTUBE_CLIENT_SECRET","YOUTUBE_REFRESH_TOKEN"]
     missing=[x for x in required if not os.getenv(x)]
     if missing:
-        Path("output/"+region+"/analytics.json").write_text(json.dumps({"status":"not_configured","missing":missing},indent=2));return
-    scopes=["https://www.googleapis.com/auth/yt-analytics.readonly"]
+        memory_path.write_text(json.dumps({"preferred_hook_style":"direct","sample_count":0,"status":"not_configured"},indent=2))
+        (folder/"analytics.json").write_text(json.dumps({"status":"not_configured","missing":missing},indent=2));return
+    scopes=["https://www.googleapis.com/auth/yt-analytics.readonly","https://www.googleapis.com/auth/youtube.readonly"]
     creds=Credentials(None,refresh_token=os.environ["YOUTUBE_REFRESH_TOKEN"],token_uri="https://oauth2.googleapis.com/token",
       client_id=os.environ["YOUTUBE_CLIENT_ID"],client_secret=os.environ["YOUTUBE_CLIENT_SECRET"],scopes=scopes)
-    api=build("youtubeAnalytics","v2",credentials=creds)
+    analytics=build("youtubeAnalytics","v2",credentials=creds)
+    youtube=build("youtube","v3",credentials=creds)
     end=datetime.date.today()-datetime.timedelta(days=2);start=end-datetime.timedelta(days=27)
-    data=api.reports().query(ids="channel==MINE",startDate=start.isoformat(),endDate=end.isoformat(),
+    data=analytics.reports().query(ids="channel==MINE",startDate=start.isoformat(),endDate=end.isoformat(),
       metrics="views,averageViewDuration,averageViewPercentage",dimensions="video",sort="-views",maxResults=50).execute()
-    rows=data.get("rows",[])
-    report={"status":"ok","period":{"start":start.isoformat(),"end":end.isoformat()},
-      "headers":data.get("columnHeaders",[]),"rows":rows,
-      "recommendations":["Compare the top-viewed videos and their average view percentage before changing the next scripts.",
-       "Use retention and average view duration as feedback; do not treat views alone as proof of quality."]}
-    Path("output/"+region).mkdir(parents=True,exist_ok=True);Path("output/"+region+"/analytics.json").write_text(json.dumps(report,indent=2))
+    rows=data.get("rows",[]);ids=[str(row[0]) for row in rows if row and row[0]];videos={}
+    for i in range(0,len(ids),50):
+        response=youtube.videos().list(part="snippet",id=",".join(ids[i:i+50])).execute()
+        for video in response.get("items",[]):videos[video["id"]]=video["snippet"]
+    styles={};details=[]
+    for row in rows:
+        vid=str(row[0]);views=float(row[1] or 0);avg=float(row[3] or 0);snippet=videos.get(vid,{})
+        style=hook_style(snippet.get("description",""))
+        if style!="unknown":
+            bucket=styles.setdefault(style,{"weighted":0.0,"views":0.0,"videos":0})
+            bucket["weighted"]+=avg*max(1,views);bucket["views"]+=max(1,views);bucket["videos"]+=1
+        details.append({"video_id":vid,"title":snippet.get("title",""),"views":views,
+          "average_view_duration":row[2],"average_view_percentage":avg,"hook_style":style})
+    eligible={k:v for k,v in styles.items() if v["videos"]>=2}
+    preferred=max(eligible,key=lambda k:eligible[k]["weighted"]/eligible[k]["views"]) if eligible else "direct"
+    memory={"status":"learned" if eligible else "collecting_data","preferred_hook_style":preferred,
+      "sample_count":len(details),"style_metrics":{k:{"videos":v["videos"],"average_view_percentage":round(v["weighted"]/v["views"],2)} for k,v in styles.items()},
+      "updated":datetime.datetime.now(datetime.timezone.utc).isoformat()}
+    report={"status":"ok","period":{"start":start.isoformat(),"end":end.isoformat()},"videos":details,"hook_experiment_summary":memory}
+    memory_path.write_text(json.dumps(memory,indent=2));(folder/"analytics.json").write_text(json.dumps(report,indent=2))
 if __name__=="__main__":main()
