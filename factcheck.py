@@ -44,7 +44,7 @@ def discover(story):
     matches=[]
     for article in data.get("articles",[]):
         domain=(article.get("domain") or "").lower();title=article.get("title") or "";link=article.get("url") or ""
-        if not domain_ok(domain) or domain==story["source"] or not link.startswith("https://"):continue
+        if not domain_ok(domain) or domain.removeprefix("www.")==story["source"].removeprefix("www.") or not link.startswith("https://"):continue
         overlap=len(original&words(title))/max(1,len(original|words(title)))
         if overlap<.38:continue
         evidence=page_evidence(link);summary=evidence.get("summary","")

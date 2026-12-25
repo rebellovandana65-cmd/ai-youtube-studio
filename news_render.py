@@ -66,7 +66,7 @@ def card(region,story,index,total,target,photo=None,hook=False):
             d.text((92,ty),line,font=sf,fill="#edf4fb");ty+=38
     d.rounded_rectangle((64,1290,1016,1515),radius=24,fill="#10243a",outline="#29445d",width=2)
     d.text((94,1315),"SOURCE",font=f(23),fill=accent)
-    d.text((94,1360),story["source"].removeprefix("www.")[:48],font=f(32),fill="white")
+    d.text((94,1360),story.get("source_name") or story["source"].removeprefix("www."),font=f(32),fill="white")
     count=story.get("corroboration_count",1)
     label=f"{count} publisher reports found" if count>1 else "Single-source report • verify before sharing"
     d.text((94,1420),label,font=f(23,True),fill="#b8c8d9")

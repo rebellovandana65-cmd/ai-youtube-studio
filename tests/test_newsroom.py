@@ -40,7 +40,7 @@ def test_google_news_publisher_domain_is_preserved():
 def test_story_warnings_flag_single_source():
     from newsroom import story_warnings
     warnings=story_warnings([{"source":"example.org","corroboration_count":1,"description":"A summary"}])
-    assert any("single-source" in x for x in warnings)
+    assert any("lacks independent claim corroboration" in x for x in warnings)
     assert any("distinct publisher" in x for x in warnings)
 
 def test_metadata_has_source_and_short_title():
@@ -48,3 +48,7 @@ def test_metadata_has_source_and_short_title():
     result=metadata("global",stories,"A short hook")
     assert result["title"] and len(result["title"])<=100
     assert "https://example.org/story" in result["description"]
+
+def test_numeric_claims_are_detected_for_fact_check():
+    from factcheck import numeric_claims
+    assert numeric_claims("The rate rose 12.5% in 2026") == {"12.5%", "2026"}
