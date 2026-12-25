@@ -177,6 +177,7 @@ def main():
     stories,errors=research(a.region)
     narrations,hook,script_engine=__import__("script_agent").generate(a.region,stories,out/"strategy-memory.json")
     stories=[dict(s,narration=narrations[i]) for i,s in enumerate(stories)]
+    warnings=story_warnings(stories)
     (out/"story-quality.json").write_text(json.dumps({"warnings":warnings,"publisher_domains":sorted({s.get("source","unknown") for s in stories}),"stories_selected":len(stories)},indent=2),encoding="utf-8")
     (out/"stories.json").write_text(json.dumps({"stories":stories,"feed_errors":errors,"opening_hook":hook,"script_engine":script_engine},indent=2),encoding="utf-8")
     (out/"metadata.json").write_text(json.dumps(metadata(a.region,stories,hook),indent=2),encoding="utf-8")
