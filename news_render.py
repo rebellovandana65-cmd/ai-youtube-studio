@@ -39,14 +39,18 @@ def card(region,story,index,total,target,photo=None,hook=False):
     d.text((64,58),"NEWS DESK  /  "+region.upper(),font=f(34),fill=accent)
     d.text((64,205),("TODAY'S TOP STORY" if hook else category(story["title"])),font=f(28),fill=accent)
     d.text((64,260),f"STORY {index:02d}  /  {total:02d}",font=f(24),fill="#9bb0c6")
+    max_width=920
     if photo:
         from PIL import ImageOps
         with Image.open(photo) as src: pic=ImageOps.fit(src.convert("RGB"),(920,480))
         im.paste(pic,(80,330));d.rectangle((80,330,1000,810),outline=accent,width=3);y=870;size=43
-    else: y=365;size=69
+    else:
+        from visuals import draw_category
+        draw_category(d,category(story["title"]),850,700,accent)
+        y=390;size=62;max_width=650
     lines=[]
     while size>=34:
-        ff=f(size);lines=wrap(d,story["title"],ff,920)
+        ff=f(size);lines=wrap(d,story["title"],ff,max_width)
         if len(lines)*int(size*1.24)<=560:break
         size-=3
     ff=f(size)
