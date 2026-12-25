@@ -10,13 +10,13 @@ FEEDS = {
   "https://feeds.bbci.co.uk/news/world/asia/india/rss.xml",
   "https://indianexpress.com/section/india/feed/",
   "https://www.thehindu.com/news/national/feeder/default.rss",
-  "https://www.ndtv.com/rss/india",
+  "https://www.ndtv.com/rss/india",\n  "https://news.google.com/rss/search?q=India+news+when%3A1d&hl=en-IN&gl=IN&ceid=IN%3Aen",
  ],
  "global": [
   "https://feeds.bbci.co.uk/news/world/rss.xml",
   "https://www.theguardian.com/world/rss",
   "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
-  "https://feeds.bbci.co.uk/news/business/rss.xml",
+  "https://feeds.bbci.co.uk/news/business/rss.xml",\n  "https://news.google.com/rss/search?q=world+news+when%3A1d&hl=en-US&gl=US&ceid=US%3Aen",
  ],
 }
 TRUST={"bbc.co.uk":1.0,"bbc.com":1.0,"theguardian.com":.95,"nytimes.com":.95,
@@ -49,7 +49,7 @@ def parse_feed(data, now):
         domain=(urlparse(link).hostname or "").lower()
         if not title or urlparse(link).scheme!="https" or not -1<=age<=36: continue
         out.append(dict(title=title,url=link,description=plain(desc)[:700],
-          published=published.isoformat(),age_hours=round(age,2),source=domain))
+          published=published.isoformat(),age_hours=round(age,2),source=domain,source_name=source_name))
     return out
 
 
@@ -120,7 +120,7 @@ def research(region):
     if not selected: raise RuntimeError("No fresh source-backed stories: "+"; ".join(errors))
     return selected,errors
 
-def make_hook(region,stories):
+def story_warnings(stories):\n    warnings=[]\n    sources={s.get("source","unknown") for s in stories}\n    if len(sources)<3:warnings.append(f"Only {len(sources)} distinct publisher domains in selected stories.")\n    for i,s in enumerate(stories,1):\n        if s.get("corroboration_count",1)<2:warnings.append(f"Story {i} is single-source; human verification recommended.")\n        if not s.get("description"):warnings.append(f"Story {i} has no publisher summary.")\n    return warnings\n\ndef make_hook(region,stories):
     lead=stories[0]["title"]
     candidates=[
       f"Here is what matters in {region.title()} news today.",
@@ -160,7 +160,7 @@ def main():
     stories,errors=research(a.region)
     narrations,hook,script_engine=__import__("script_agent").generate(a.region,stories,out/"strategy-memory.json")
     stories=[dict(s,narration=narrations[i]) for i,s in enumerate(stories)]
-    (out/"stories.json").write_text(json.dumps({"stories":stories,"feed_errors":errors,"opening_hook":hook,"script_engine":script_engine},indent=2),encoding="utf-8")
+    warnings=story_warnings(stories)\n    (out/"story-quality.json").write_text(json.dumps({"warnings":warnings,"publisher_domains":sorted({s.get("source","unknown") for s in stories}),"stories_selected":len(stories)},indent=2),encoding="utf-8")\n    (out/"stories.json").write_text(json.dumps({"stories":stories,"feed_errors":errors,"opening_hook":hook,"script_engine":script_engine},indent=2),encoding="utf-8")
     (out/"metadata.json").write_text(json.dumps(metadata(a.region,stories,hook),indent=2),encoding="utf-8")
     from news_render import render
     render(a.region,stories,out,hook)

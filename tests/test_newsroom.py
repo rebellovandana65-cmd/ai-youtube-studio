@@ -30,6 +30,19 @@ def test_hook_not_misleading():
     assert "shocking" not in hook.lower()
     assert "breaking" not in hook.lower()
 
+def test_google_news_publisher_domain_is_preserved():
+    xml=b"""<rss><channel><item><title>India announces new climate programme</title><link>https://news.google.com/rss/articles/example</link><source url="https://www.reuters.com/world/india/">Reuters</source><description>Publisher summary.</description><pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate></item></channel></rss>"""
+    now=dt.datetime(2026,12,25,14,tzinfo=dt.timezone.utc)
+    item=parse_feed(xml,now)[0]
+    assert item["source"]=="www.reuters.com"
+    assert item["source_name"]=="Reuters"
+
+def test_story_warnings_flag_single_source():
+    from newsroom import story_warnings
+    warnings=story_warnings([{"source":"example.org","corroboration_count":1,"description":"A summary"}])
+    assert any("single-source" in x for x in warnings)
+    assert any("distinct publisher" in x for x in warnings)
+
 def test_metadata_has_source_and_short_title():
     stories=[dict(title="A policy decision",url="https://example.org/story",source="example.org")]
     result=metadata("global",stories,"A short hook")
