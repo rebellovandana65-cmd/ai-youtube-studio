@@ -80,6 +80,10 @@ def main():
     (out/"metadata.json").write_text(json.dumps(metadata(args.region,stories),indent=2))
     from news_render import render
     render(args.region, stories, out)
+    from news_review import review
+    result=review(args.region, stories, out)
+    if result.get("status")=="failed" or result.get("pass") is False:
+        raise RuntimeError("Editorial review failed; inspect editorial-review.json before publishing")
 
 if __name__=="__main__":
     main()

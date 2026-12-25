@@ -20,7 +20,7 @@ def wrap(draw, text, font, width):
             lines.append(word)
     return lines
 
-def card(region, story, index, total, target):
+def card(region, story, index, total, target, photo=None):
     im=Image.new("RGB",(W,H),"#091526")
     d=ImageDraw.Draw(im)
     accent="#ffbb32" if region=="india" else "#42d6e8"
@@ -42,7 +42,15 @@ def card(region, story, index, total, target):
         lines=wrap(d,title,f,880)
         if len(lines)*int(size*1.25)<650: break
         size-=4
-    y=350
+    if photo:
+        from PIL import ImageOps
+        with Image.open(photo) as src:
+            pic=ImageOps.fit(src.convert("RGB"),(920,500))
+        im.paste(pic,(80,320))
+        d.text((85,830),"ILLUSTRATION / COMMONS",font=font(23),fill=accent)
+        size=40; f=font(size); lines=wrap(d,title,f,900); y=885
+    else:
+        y=350
     for line in lines:
         d.text((90,y),line,font=f,fill="white")
         y+=int(size*1.25)
@@ -61,7 +69,7 @@ def stamp(t):
 def render(region, stories, out):
     out=Path(out).resolve()
     work=out/"work"; work.mkdir(exist_ok=True)
-    segments=[]; captions=[]; cursor=0
+    segments=[]; captions=[]; cursor=0; credits=[]
     for i,s in enumerate(stories,1):
         wav=work/f"voice{i}.wav"
         run(["espeak-ng","-v","en-us","-s","155","-w",wav,s["narration"]])
@@ -69,7 +77,12 @@ def render(region, stories, out):
             duration=w.getnframes()/w.getframerate()
         if cursor+duration+0.4>175:
             break
-        img=work/f"card{i}.png"; card(region,s,i,len(stories),img)
+        img=work/f"card{i}.png"
+        from news_media import illustration
+        photo=work/f"photo{i}.jpg"
+        credit=illustration(s["title"],photo)
+        if credit: credits.append(credit)
+        card(region,s,i,len(stories),img,photo if credit else None)
         # Captions split into short phrases, timed proportionally to speech.
         words=s["narration"].split()
         chunks=[" ".join(words[j:j+7]) for j in range(0,len(words),7)]
@@ -103,5 +116,9 @@ def render(region, stories, out):
     (out/"probe.json").write_text(info)
     # Only include stories actually rendered in published metadata.
     from newsroom import metadata
-    (out/"metadata.json").write_text(json.dumps(metadata(region,stories[:len(segments)]),indent=2))
+    meta=metadata(region,stories[:len(segments)])
+    if credits:
+        meta["description"]+="\n\nIllustrations: "+"; ".join(f"{c['author']} / {c['license']} / {c['page']}" for c in credits)
+    (out/"metadata.json").write_text(json.dumps(meta,indent=2))
+    (out/"credits.json").write_text(json.dumps(credits,indent=2))
     card(region,stories[0],1,len(segments),out/"thumbnail.png")

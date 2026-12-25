@@ -31,6 +31,9 @@ jobs:
       - name: Test
         run: python -m pytest tests/test_newsroom.py -q
       - name: Produce
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
         run: python newsroom.py --region ${{ matrix.region }}
       - name: Upload results
         if: always()
@@ -45,7 +48,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Telegram
-        if: ${{ github.event_name == 'schedule' || inputs.telegram }}
+        if: ${{ success() && (github.event_name == 'schedule' || inputs.telegram) }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
