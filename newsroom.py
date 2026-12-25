@@ -22,7 +22,7 @@ FEEDS = {
  ],
 }
 TRUST={"bbc.co.uk":1.0,"bbc.com":1.0,"theguardian.com":.95,"nytimes.com":.95,
-       "indianexpress.com":.9,"thehindu.com":.95,"ndtv.com":.85}
+       "indianexpress.com":.9,"thehindu.com":.95,"ndtv.com":.85,"reuters.com":1.0,"apnews.com":1.0,"aljazeera.com":.9,"dw.com":.9,"npr.org":.9}
 IMPORTANT=("government","court","election","minister","policy","india","world","war","ceasefire",
  "climate","storm","earthquake","health","hospital","economy","business","technology",
  "school","education","space","security","police","supreme","parliament","president",
@@ -131,8 +131,8 @@ def story_warnings(stories):
     if len(sources)<3:
         warnings.append(f"Only {len(sources)} distinct publisher domains in selected stories.")
     for i,s in enumerate(stories,1):
-        if s.get("corroboration_count",1)<2:
-            warnings.append(f"Story {i} is single-source; human verification recommended.")
+        if s.get("fact_check_status")!="cross_publisher_match":
+            warnings.append(f"Story {i} lacks independent claim corroboration; human verification recommended.")
         if not s.get("description"):
             warnings.append(f"Story {i} has no publisher summary.")
     return warnings
