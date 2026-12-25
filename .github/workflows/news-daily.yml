@@ -35,6 +35,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Restore channel strategy memory
+        uses: actions/cache/restore@v4
+        with:
+          path: output/${{ matrix.region }}/strategy-memory.json
+          key: news-strategy-${{ matrix.region }}-${{ github.run_id }}
+          restore-keys: |
+            news-strategy-${{ matrix.region }}-
       - name: Install tools
         run: |
           sudo apt-get update
@@ -74,6 +81,12 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
         run: python analytics.py ${{ matrix.region }}
+      - name: Save channel strategy memory
+        if: ${{ success() && github.event_name == 'schedule' }}
+        uses: actions/cache/save@v4
+        with:
+          path: output/${{ matrix.region }}/strategy-memory.json
+          key: news-strategy-${{ matrix.region }}-${{ github.run_id }}
       - name: Upload analytics feedback
         if: ${{ success() && github.event_name == 'schedule' }}
         uses: actions/upload-artifact@v4
