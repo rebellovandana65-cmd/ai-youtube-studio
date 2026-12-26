@@ -1,5 +1,5 @@
 """Vertical newsroom renderer with story-specific imagery, motion, captions and audio mix."""
-import json,subprocess,wave,os
+import json,subprocess,wave,os,hashlib
 from pathlib import Path
 from PIL import Image,ImageDraw,ImageFont,ImageOps
 from scripts.render_news_preview import make_music
@@ -139,17 +139,30 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         lines.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Caption,,0,0,0,,{text}")
     Path(path).write_text("\n".join(lines)+"\n",encoding="utf-8")
 
+def cached_voice(text, target, region):
+    # Reuse audio only for identical text and region during a repair pass.
+    target=Path(target)
+    digest=hashlib.sha256((region+"\0"+text+"\0voice-v1").encode()).hexdigest()
+    cache=target.parent/"voice-cache";cache.mkdir(exist_ok=True)
+    wav=cache/(digest+".wav");mode=cache/(digest+".txt")
+    if not wav.exists() or not mode.exists():
+        engine=synthesize(text,wav,region)
+        mode.write_text(engine)
+    import shutil
+    shutil.copyfile(wav,target)
+    return mode.read_text().strip()
+
 def render(region,stories,out,hook):
     out=Path(out).resolve();work=out/"work";work.mkdir(exist_ok=True)
     segments=[];captions=[];cursor=0;credits=[];voice_modes=[]
-    intro_wav=work/"intro.wav";voice_modes.append(synthesize(hook,intro_wav,region))
+    intro_wav=work/"intro.wav";voice_modes.append(cached_voice(hook,intro_wav,region))
     with wave.open(str(intro_wav)) as f:intro_d=f.getnframes()/f.getframerate()
     intro_img=work/"intro.png";card(region,stories[0],1,len(stories),intro_img,hook=True)
     segments.append((intro_img,intro_wav,intro_d+.25))
     captions.append(f"1\n{stamp(0)} --> {stamp(intro_d)}\n{hook}\n");cursor=intro_d+.25
     rendered=[]
     for i,s in enumerate(stories,1):
-        wav=work/f"voice{i}.wav";voice_modes.append(synthesize(s["narration"],wav,region))
+        wav=work/f"voice{i}.wav";voice_modes.append(cached_voice(s["narration"],wav,region))
         with wave.open(str(wav)) as f:duration=f.getnframes()/f.getframerate()
         if cursor+duration+.35>175:break
         img=work/f"card{i}.png";photo=work/f"photo{i}.jpg";credit=None
