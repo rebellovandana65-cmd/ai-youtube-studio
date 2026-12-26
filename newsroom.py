@@ -192,9 +192,9 @@ def main():
     (out/"stories.json").write_text(json.dumps({"stories":stories,"feed_errors":errors,"opening_hook":hook,"script_engine":script_engine},indent=2),encoding="utf-8")
     (out/"metadata.json").write_text(json.dumps(metadata(a.region,stories,hook),indent=2),encoding="utf-8")
     from news_render import render
-    render(a.region,stories,out,hook)
+    rendered=render(a.region,stories,out,hook) or stories
     from news_review import review
-    result=review(a.region,stories,out)
+    result=review(a.region,rendered,out)
     if result.get("status")=="failed":
         raise RuntimeError("Editorial review unavailable; inspect editorial-review.json")
     if result.get("pass") is False:
@@ -211,8 +211,8 @@ def main():
         (out/"stories.json").write_text(json.dumps({"stories":stories,"feed_errors":errors,
           "opening_hook":hook,"repair_attempted":True,"repaired_story_indices":sorted(affected)},indent=2),encoding="utf-8")
         (out/"metadata.json").write_text(json.dumps(metadata(a.region,stories,hook),indent=2),encoding="utf-8")
-        render(a.region,stories,out,hook)
-        result=review(a.region,stories,out)
+        rendered=render(a.region,stories,out,hook) or stories
+        result=review(a.region,rendered,out)
         result["repair_attempted"]=True
         result["repaired_story_indices"]=sorted(affected)
         (out/"editorial-review.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
