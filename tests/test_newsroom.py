@@ -111,7 +111,7 @@ def test_single_publisher_can_fill_up_to_limit():
 def test_ass_uses_vertical_resolution(tmp_path):
     from news_render import write_ass
     path=tmp_path/"captions.ass"
-    write_ass(["1\\n00:00:01,000 --> 00:00:02,000\\nA short caption".replace("\\\\n","\\n")],path)
+    write_ass(["\n".join(["1","00:00:01,000 --> 00:00:02,000","A short caption"])],path)
     content=path.read_text()
     assert "PlayResX: 1080" in content and "PlayResY: 1920" in content
     assert "Dialogue: 0,0:00:01.00,0:00:02.00" in content
