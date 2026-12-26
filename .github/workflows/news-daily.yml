@@ -16,12 +16,16 @@ on:
       - 'voice.py'
       - 'quality.py'
       - 'story_agents.py'
+      - 'script_agent.py'
+      - 'feedback.py'
+      - 'analytics.py'
+      - 'tests/test_final_gaps.py'
       - 'tests/test_newsroom.py'
       - '.github/workflows/news-daily.yml'
   schedule:
     - cron: '30 3 * * *'
 concurrency:
-  group: news-studio-${{ github.workflow }}-${{ github.ref }}
+  group: news-studio-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.sha || 'daily' }}
   cancel-in-progress: true
 permissions:
   contents: read
