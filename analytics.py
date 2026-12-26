@@ -12,15 +12,7 @@ def hook_style(description):
     if hook.lower().startswith(("here is","here's","first,")):return "direct"
     return "specific" if hook else "unknown"
 
-def topic_bucket(title):
-    text=(title or "").lower()
-    groups={"policy":("government","court","election","minister","parliament","policy"),
-      "economy":("economy","bank","trade","budget","market","business"),
-      "science":("science","space","technology","research"),
-      "health":("health","hospital","medical","disease"),
-      "weather":("weather","storm","flood","climate","earthquake"),
-      "sports":("cricket","football","sport","championship")}
-    return next((name for name,terms in groups.items() if any(t in text for t in terms)),"other")
+from feedback import topic_bucket
 
 def main():
     region=sys.argv[1] if len(sys.argv)>1 else "news"
