@@ -38,7 +38,7 @@ def review(region,stories,out):
             prompt=("You are a strict Shorts quality editor. Review this complete video, including visuals, "
               "visual relevance, voice naturalness, pronunciation, pacing, caption readability/timing, audio mix, "
               "hook, story clarity and factual wording against this source list. You cannot independently prove facts. "
-              "Return JSON only: {pass:boolean, score:0-100, issues:[string], repair_suggestions:[string]}. "
+              "Return JSON only: {pass:boolean, score:0-100, issues:[string], repair_suggestions:[string], story_indices:[integer]}. story_indices are 1-based indices of defective stories; use an empty array for global issues. "
               "Fail if footage is unrelated, audio is robotic/unintelligible, captions obstruct content, or the video "
               "is mostly static title cards. Do not infer facts not present in sources. Sources: "+json.dumps(
                 [{"title":s["title"],"url":s["url"],"summary":s["description"]} for s in stories]))
