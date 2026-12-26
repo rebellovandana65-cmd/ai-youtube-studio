@@ -110,6 +110,35 @@ def make_thumbnail(region,story,target):
 def stamp(t):
     ms=round(t*1000);h,ms=divmod(ms,3600000);m,ms=divmod(ms,60000);s,ms=divmod(ms,1000)
     return f"{h:02}:{m:02}:{s:02},{ms:03}"
+def write_ass(captions,path):
+    # SRT has no script resolution. Explicit ASS coordinates prevent oversized
+    # captions when libass renders vertical 1080x1920 video.
+    def ass_time(t):
+        h,m,sec=t.replace(",",".").split(":")
+        return f"{int(h)}:{int(m):02d}:{float(sec):05.2f}"
+    header="""[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Caption,DejaVu Sans,42,&H00FFFFFF,&H00FFFFFF,&H00101824,&H90081018,0,0,0,0,100,100,0,0,3,2,0,2,70,70,220,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    lines=[header]
+    for block in captions:
+        parts=block.splitlines()
+        if len(parts)<3:continue
+        start,end=parts[1].split(" --> ")
+        text=" ".join(parts[2:]).replace("\\","/").replace("{","(").replace("}",")")
+        lines.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Caption,,0,0,0,,{text}")
+    Path(path).write_text("\n".join(lines)+"\n",encoding="utf-8")
+
 def render(region,stories,out,hook):
     out=Path(out).resolve();work=out/"work";work.mkdir(exist_ok=True)
     segments=[];captions=[];cursor=0;credits=[];voice_modes=[]
@@ -142,8 +171,10 @@ def render(region,stories,out,hook):
           "-af","apad","-t",f"{dur:.3f}","-c:v","libx264","-preset","veryfast","-crf","21","-c:a","aac","-ar","48000",work/f"seg{i}.mp4"])
     listing=work/"concat.txt";listing.write_text("".join(f"file 'seg{i}.mp4'\n" for i in range(len(segments))))
     music=work/"bed.wav";make_music(music,cursor)
-    sub=str(out/"captions.srt").replace("\\","/").replace(":","\\:")
-    vf=f"subtitles='{sub}':original_size=1080x1920:force_style='FontName=DejaVu Sans,FontSize=42,PrimaryColour=&H00FFFFFF,OutlineColour=&H00101824,Outline=2,BorderStyle=3,BackColour=&H90081018,Alignment=2,MarginV=220'"
+    ass=out/"captions.ass"
+    write_ass(captions,ass)
+    sub=str(ass).replace("\\","/").replace(":","\\:")
+    vf=f"ass='{sub}'"
     run(["ffmpeg","-loglevel","error","-y","-f","concat","-safe","0","-i",listing,"-i",music,
       "-filter_complex",f"[0:v]{vf}[v];[0:a]asplit=2[sc][voice];[1:a]volume=0.22[bed];[bed][sc]sidechaincompress=threshold=0.02:ratio=8[duck];[duck][voice]amix=inputs=2:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11[a]",
       "-map","[v]","-map","[a]","-c:v","libx264","-preset","veryfast","-crf","21","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-movflags","+faststart","-t",f"{cursor:.3f}",out/"news.mp4"])
