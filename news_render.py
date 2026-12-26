@@ -216,3 +216,5 @@ def render(region,stories,out,hook):
     (out/"credits.json").write_text(json.dumps(credits,indent=2))
     (out/"voice-report.json").write_text(json.dumps({"engines":voice_modes},indent=2))
 
+
+    return rendered
