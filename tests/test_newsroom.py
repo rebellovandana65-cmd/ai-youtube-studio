@@ -107,3 +107,11 @@ def test_single_publisher_can_fill_up_to_limit():
     items=[{"title":title,"url":f"https://a.example/{i}","age_hours":i+1,
       "description":"A detailed summary.","source":"a.example"} for i,title in enumerate(titles)]
     assert len(rank(items,limit=5))==5
+
+def test_ass_uses_vertical_resolution(tmp_path):
+    from news_render import write_ass
+    path=tmp_path/"captions.ass"
+    write_ass(["1\\n00:00:01,000 --> 00:00:02,000\\nA short caption".replace("\\\\n","\\n")],path)
+    content=path.read_text()
+    assert "PlayResX: 1080" in content and "PlayResY: 1920" in content
+    assert "Dialogue: 0,0:00:01.00,0:00:02.00" in content
