@@ -7,6 +7,14 @@ from googleapiclient.http import MediaFileUpload
 
 def main():
     video=Path(sys.argv[1]);meta=json.loads(Path(sys.argv[2]).read_text())
+    review_path=video.parent/"editorial-review.json"
+    quality_path=video.parent/"quality-report.json"
+    if not review_path.exists() or not quality_path.exists():
+        raise SystemExit("Publishing blocked: missing quality or editorial review")
+    review=json.loads(review_path.read_text())
+    quality=json.loads(quality_path.read_text())
+    if review.get("status")!="reviewed" or review.get("pass") is not True or quality.get("pass") is not True:
+        raise SystemExit("Publishing blocked: video has not passed both quality and editorial review")
     required=["YOUTUBE_CLIENT_ID","YOUTUBE_CLIENT_SECRET","YOUTUBE_REFRESH_TOKEN"]
     missing=[x for x in required if not os.getenv(x)]
     if missing:raise SystemExit("YouTube publishing not configured; missing: "+", ".join(missing))

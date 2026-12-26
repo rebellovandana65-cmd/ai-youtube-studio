@@ -70,7 +70,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: YouTube upload
-        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.publish }}
+        if: ${{ success() && ((github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'schedule' && vars.AUTO_PUBLISH == 'true')) }}
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
