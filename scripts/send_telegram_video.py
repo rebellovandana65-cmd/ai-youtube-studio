@@ -24,7 +24,7 @@ def main() -> int:
     boundary = "----NewsStudioTelegramBoundary"
     fields = {
         "chat_id": chat_id,
-        "caption": "News Studio visual/audio preview (design test, not a real news bulletin).",
+        "caption": "News Studio daily briefing — source-attributed; review before publishing.",
     }
     chunks: list[bytes] = []
     for key, value in fields.items():
