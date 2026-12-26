@@ -35,6 +35,16 @@ def generate(region,stories,memory_path=None):
         narrations=result["narrations"];hooks=result["hook_options"];hook=result["selected_hook"]
         if len(narrations)!=len(stories) or len(hooks)<2 or hook not in hooks:raise ValueError("Invalid script response shape")
         if any(not isinstance(x,str) or not x.strip() or len(x.split())>55 for x in narrations):raise ValueError("Narration length/shape invalid")
+        # Reject invented numeric claims, including dates and percentages.
+        # This is a conservative guard, not a substitute for editorial verification.
+        from factcheck import numeric_claims
+        for narration,story in zip(narrations,stories):
+            allowed=numeric_claims(story["title"]+" "+story.get("description",""))
+            if not numeric_claims(narration).issubset(allowed):
+                raise ValueError("Narration contains unsupported numeric claims")
+        allowed_hook=numeric_claims(stories[0]["title"]+" "+stories[0].get("description",""))
+        if not numeric_claims(hook).issubset(allowed_hook):
+            raise ValueError("Hook contains unsupported numeric claims")
         return narrations,hook,"gemini_source_grounded"
     except Exception as exc:
         print("AI scriptwriter unavailable; using source-extractive fallback:",type(exc).__name__)
