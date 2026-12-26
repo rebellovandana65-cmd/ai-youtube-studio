@@ -166,7 +166,7 @@ def render(region,stories,out,hook):
         with wave.open(str(wav)) as f:duration=f.getnframes()/f.getframerate()
         if cursor+duration+.35>175:break
         img=work/f"card{i}.png";photo=work/f"photo{i}.jpg";credit=None
-        if os.getenv("NEWS_DISABLE_IMAGES")!="1":
+        if os.getenv("NEWS_DISABLE_IMAGES")!="1" and not s.get("repair_vector"):
             from news_media import illustration
             credit=illustration(s["title"],photo)
         if credit:credits.append(credit)
@@ -179,9 +179,17 @@ def render(region,stories,out,hook):
     if not rendered:raise RuntimeError("No story fits the 3-minute duration budget")
     (out/"captions.srt").write_text("\n".join(captions),encoding="utf-8")
     for i,(img,wav,dur) in enumerate(segments):
+        digest=hashlib.sha256(img.read_bytes()+wav.read_bytes()+str(round(dur,3)).encode()+b"segment-v1").hexdigest()
+        cached=work/("segment-"+digest+".mp4")
+        if cached.exists():
+            import shutil
+            shutil.copyfile(cached,work/f"seg{i}.mp4")
+            continue
         run(["ffmpeg","-loglevel","error","-y","-loop","1","-i",img,"-i",wav,
           "-vf","scale=1200:2134,zoompan=z='min(zoom+0.00025,1.06)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1080x1920:fps=24,format=yuv420p",
           "-af","apad","-t",f"{dur:.3f}","-c:v","libx264","-preset","veryfast","-crf","21","-c:a","aac","-ar","48000",work/f"seg{i}.mp4"])
+        import shutil
+        shutil.copyfile(work/f"seg{i}.mp4",cached)
     listing=work/"concat.txt";listing.write_text("".join(f"file 'seg{i}.mp4'\n" for i in range(len(segments))))
     music=work/"bed.wav";make_music(music,cursor)
     ass=out/"captions.ass"
