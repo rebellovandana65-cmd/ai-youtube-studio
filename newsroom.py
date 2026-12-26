@@ -185,6 +185,8 @@ def main():
     p.add_argument("--region",choices=FEEDS,required=True);p.add_argument("--output",default="output")
     a=p.parse_args();out=Path(a.output)/a.region;out.mkdir(parents=True,exist_ok=True)
     stories,errors=research(a.region)
+    from feedback import apply_feedback
+    stories=apply_feedback(stories,out/"strategy-memory.json")
     narrations,hook,script_engine=__import__("script_agent").generate(a.region,stories,out/"strategy-memory.json")
     stories=[dict(s,narration=narrations[i]) for i,s in enumerate(stories)]
     warnings=story_warnings(stories)
