@@ -198,18 +198,23 @@ def main():
     if result.get("status")=="failed":
         raise RuntimeError("Editorial review unavailable; inspect editorial-review.json")
     if result.get("pass") is False:
-        # One bounded editorial repair: revert to source-extractive narration and
-        # original vector scenes, then rerun technical and multimodal review.
-        import os
-        os.environ["NEWS_DISABLE_IMAGES"]="1"
-        stories=script(stories)
-        hook=make_hook(a.region,stories)
+        # Repair only identified story segments. Unknown/global defects require a full
+        # conservative pass; unchanged audio and encoded segments are content-cached.
+        indices=result.get("story_indices",[])
+        valid=isinstance(indices,list) and indices and all(type(i) is int and 1<=i<=len(stories) for i in indices)
+        affected=set(indices) if valid else set(range(1,len(stories)+1))
+        fallback=script(stories)
+        stories=[dict(fallback[i-1],repair_vector=True) if i in affected else s
+                 for i,s in enumerate(stories,1)]
+        if not valid:
+            hook=make_hook(a.region,stories)
         (out/"stories.json").write_text(json.dumps({"stories":stories,"feed_errors":errors,
-          "opening_hook":hook,"repair_attempted":True},indent=2),encoding="utf-8")
+          "opening_hook":hook,"repair_attempted":True,"repaired_story_indices":sorted(affected)},indent=2),encoding="utf-8")
         (out/"metadata.json").write_text(json.dumps(metadata(a.region,stories,hook),indent=2),encoding="utf-8")
         render(a.region,stories,out,hook)
         result=review(a.region,stories,out)
         result["repair_attempted"]=True
+        result["repaired_story_indices"]=sorted(affected)
         (out/"editorial-review.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
         if result.get("status")=="failed" or result.get("pass") is False:
             raise RuntimeError("Editorial review failed after one repair attempt; inspect review report")
