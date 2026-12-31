@@ -1,0 +1,24 @@
+name: Phase 1 news foundation
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - name: Live RSS smoke test
+        run: python daily_bulletin.py --output output
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase1-review-bulletins
+          path: output/*-bulletin.json
+          if-no-files-found: warn
