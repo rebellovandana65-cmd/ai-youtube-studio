@@ -40,6 +40,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Collect India and global news for editorial review
+        run: python daily_bulletin.py
       - name: Generate production package
         env:
           IDEA: ${{ inputs.idea }}
@@ -84,6 +86,8 @@ jobs:
           name: news-studio-first-preview
           path: |
             output/production_package.json
+            output/india-bulletin.json
+            output/global-bulletin.json
             output/news-style-preview.mp4
           if-no-files-found: warn
           retention-days: 7
