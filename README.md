@@ -1,49 +1,77 @@
-# AI YouTube Studio — News Video Upgrade
+# AI YouTube Studio — Daily News Shorts
 
-This repository is being upgraded for an English-language news channel covering India and global stories.
+This branch adds a source-attributed India + Global news production pipeline. It is separate from the older preview workflow and keeps the original repository intact.
 
-## What this upgrade adds
+## What the daily workflow does
 
-- A reproducible FFmpeg news-style sample renderer.
-- Animated editorial graphics, a headline treatment, lower-third and ticker.
-- Burned-in, phrase-timed subtitles with high-contrast styling.
-- A newly synthesized, copyright-safe ambient music bed.
-- Voice/music sidechain ducking and final loudness normalization.
-- MP4 H.264/AAC export at 1920x1080 Full HD, 24 fps.
-- Optional Telegram delivery for the manually rendered sample.
-- A GitHub Actions artifact containing the sample MP4 and production package.
+- Fetches fresh stories from multiple India and international RSS publishers.
+- Filters old stories, groups near-duplicates and ranks by freshness, topic relevance, source reliability, summary detail and publisher diversity.
+- Uses GDELT to discover additional publisher coverage. This is source discovery, not independent proof that a claim is true.
+- Fetches a publisher page's public meta description when an RSS item has no summary.
+- Uses Gemini for source-grounded scriptwriting and hook selection when GEMINI_API_KEY is configured; otherwise uses conservative source-attributed narration.
+- Produces separate India and Global videos, up to eight stories each.
+- Uses Edge neural narration when the free online TTS endpoint is reachable; falls back to offline eSpeak.
+- Adds phrase-timed burned-in subtitles, original motion graphics, category illustrations, optional licensed Wikimedia Commons imagery, a generated music bed, ducking and loudness normalization.
+- Exports 1080x1920 H.264/AAC MP4s, thumbnails, metadata, source/illustration credits, voice-engine reports and quality reports.
+- Runs technical MP4/caption/audio checks and one bounded technical repair pass.
+- Optionally sends Telegram videos, uploads YouTube videos, reviews the complete MP4 with Gemini and collects YouTube Analytics feedback.
 
-The sample is explicitly labelled as a design preview. It uses generated graphics and a basic open-source system voice, not live reporting, licensed news footage, or a finished daily news episode.
+## Run it from Android
 
-## Run the first sample from Android
+1. Open this repository on GitHub in your browser.
+2. Open **Actions**.
+3. Select **Daily verified news Shorts**.
+4. Tap **Run workflow** and choose the branch containing this upgrade.
+5. Leave Telegram and YouTube publishing disabled unless their secrets are configured.
+6. Tap **Run workflow**.
+7. Open the completed run. Download the artifacts named news-india-* and news-global-*.
+8. Check each MP4, captions, quality-report.json, stories.json and editorial-review.json before publishing.
 
-1. Open the repository's **Actions** tab.
-2. Select **AI YouTube Studio**.
-3. Tap **Run workflow**.
-4. Keep **Render the visual/audio sample MP4** enabled.
-5. Tap **Run workflow** again.
-6. Open the completed run and download the **news-studio-first-preview** artifact. It contains news-style-preview.mp4.
+The scheduled run is configured for 03:30 UTC (09:00 India Standard Time) every day after this branch is merged into the default branch. Scheduled workflows do not run from an unmerged feature branch.
 
-If Telegram delivery is wanted, add these repository Actions secrets:
-- TELEGRAM_BOT_TOKEN
-- TELEGRAM_CHAT_ID
+## Optional GitHub Actions secrets
 
-The manual preview workflow sends the sample to Telegram when both secrets are present and the Telegram option is enabled. Never put bot credentials in source files.
+Never put API keys, OAuth tokens or bot credentials in source files.
 
-## Schedule
+| Secret / variable | Purpose |
+| --- | --- |
+| GEMINI_API_KEY | Source-grounded scriptwriting and multimodal video review |
+| GEMINI_MODEL | Optional Gemini model override |
+| TELEGRAM_BOT_TOKEN | Telegram bot delivery |
+| TELEGRAM_CHAT_ID | Telegram destination |
+| YOUTUBE_CLIENT_ID | YouTube OAuth client |
+| YOUTUBE_CLIENT_SECRET | YouTube OAuth client secret |
+| YOUTUBE_REFRESH_TOKEN | OAuth refresh token with YouTube upload, YouTube read and YouTube Analytics read scopes |
+| YOUTUBE_PRIVACY_STATUS | Optional repository variable: private, unlisted or public; defaults to private |
 
-The existing cron schedule is intentionally preserved: 30 4 * * 1,3,5 UTC, which is 10:00 AM India Standard Time on Monday, Wednesday, and Friday. This scheduled path still generates the existing production-package JSON; it does not send a fake preview as a news bulletin.
+YouTube upload is an explicit manual workflow option and defaults to private. Analytics requires channel-owner OAuth permission. If credentials are absent, those integrations cannot be tested.
 
-## Important current limitation
+## Current honest limitations
 
-The existing studio.py and pipeline.py create production blueprints with placeholder narration and visual prompts. They do not yet research and verify daily news, create a complete finished episode, or render real news footage. The new MP4 is a renderer/design smoke test so the visual treatment, subtitle appearance, audio mix, and Telegram sample-delivery path can be inspected before connecting the renderer to verified story assets and production narration.
+This is a functioning first production pipeline, not yet a fully autonomous broadcast newsroom:
 
-Do not publish the sample as real news. Real episodes require verified sources, rights-cleared visuals, accurate scripts, and human review.
+- RSS/GDELT coverage discovery does not replace human fact-checking or reading the full article. Single-source stories are labelled.
+- AI scriptwriting and full-video review require a configured Gemini key. Without it, narration uses a source-extractive fallback and the review report says human review is required.
+- Wikimedia Commons images are optional illustrations, not necessarily photos of the exact event. They are filtered for license, relevance and basic sharpness, with credits saved.
+- The video uses original animated/zoomed editorial cards and available licensed illustrations; it does not yet have a dependable licensed breaking-news footage feed.
+- The automatic repair pass handles selected technical issues. It cannot guarantee that an editorially weak story or unrelated image can always be repaired.
+- YouTube analytics learns a preferred hook style after enough videos are available. It does not promise more views or monetization.
+- Telegram, YouTube publishing, Gemini review and analytics remain unverified until the corresponding credentials are added and their workflow steps complete.
 
-## Quality and rights
+Do not publish developing or single-source reports without human review. Never present a Commons illustration as documentary evidence of the specific event.
 
-- Never invent claims, statistics, quotes, sources, or events.
-- Use original or properly licensed music, images, and footage.
-- Keep narration intelligible above music.
-- Use readable mobile-safe subtitles.
-- Do not use sensational visuals that misrepresent the story.
+## Outputs
+
+Each region's artifact contains:
+- news.mp4
+- thumbnail.png
+- captions.srt
+- stories.json and metadata.json
+- quality-report.json and probe.json
+- editorial-review.json
+- credits.json and voice-report.json
+- analytics.json / strategy-memory.json when the analytics step runs
+
+## Cost
+
+The baseline uses GitHub-hosted Actions, FFmpeg, eSpeak fallback, Edge TTS when available, Wikimedia Commons and RSS/GDELT public endpoints. GitHub-hosted runner usage and external services are subject to their own free-tier limits and terms. Gemini and YouTube API usage is credential- and quota-dependent.

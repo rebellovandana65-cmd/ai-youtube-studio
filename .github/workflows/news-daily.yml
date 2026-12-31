@@ -1,0 +1,115 @@
+name: Daily verified news Shorts
+on:
+  workflow_dispatch:
+    inputs:
+      telegram:
+        description: Send videos to Telegram
+        type: boolean
+        default: false
+      publish:
+        description: Upload as a YouTube video (private by default)
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - 'news*.py'
+      - 'voice.py'
+      - 'quality.py'
+      - 'story_agents.py'
+      - 'script_agent.py'
+      - 'feedback.py'
+      - 'analytics.py'
+      - 'tests/test_final_gaps.py'
+      - 'tests/test_newsroom.py'
+      - '.github/workflows/news-daily.yml'
+  schedule:
+    - cron: '30 3 * * *'
+concurrency:
+  group: news-studio-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.sha || 'daily' }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        region: [india, global]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore channel strategy memory
+        uses: actions/cache/restore@v4
+        with:
+          path: output/${{ matrix.region }}/strategy-memory.json
+          key: news-strategy-${{ matrix.region }}-${{ github.run_id }}
+          restore-keys: |
+            news-strategy-${{ matrix.region }}-
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
+          pip install 'Pillow>=10,<12' pytest 'edge-tts>=7,<8' google-api-python-client google-auth
+      - name: Test
+        run: python -m pytest tests/test_newsroom.py -q
+      - name: Produce
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: python newsroom.py --region ${{ matrix.region }}
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: news-${{ matrix.region }}-${{ github.run_id }}
+          path: |
+            output/${{ matrix.region }}/news.mp4
+            output/${{ matrix.region }}/*.json
+            output/${{ matrix.region }}/*.srt
+            output/${{ matrix.region }}/thumbnail.png
+          if-no-files-found: warn
+          retention-days: 7
+      - name: YouTube upload
+        if: ${{ success() && ((github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name == 'schedule' && vars.AUTO_PUBLISH == 'true')) }}
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY_STATUS: ${{ vars.YOUTUBE_PRIVACY_STATUS }}
+        run: python youtube_publish.py output/${{ matrix.region }}/news.mp4 output/${{ matrix.region }}/metadata.json output/${{ matrix.region }}/thumbnail.png ${{ matrix.region }}
+      - name: Collect YouTube analytics
+        if: ${{ success() && github.event_name == 'schedule' }}
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: python analytics.py ${{ matrix.region }}
+      - name: Save channel strategy memory
+        if: ${{ success() && github.event_name == 'schedule' }}
+        uses: actions/cache/save@v4
+        with:
+          path: output/${{ matrix.region }}/strategy-memory.json
+          key: news-strategy-${{ matrix.region }}-${{ github.run_id }}
+      - name: Upload analytics feedback
+        if: ${{ success() && github.event_name == 'schedule' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: analytics-${{ matrix.region }}-${{ github.run_id }}
+          path: output/${{ matrix.region }}/analytics.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Telegram
+        if: ${{ success() && (github.event_name == 'schedule' || inputs.telegram) }}
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "Telegram not configured; skipping delivery."
+          else
+            python scripts/send_telegram_video.py output/${{ matrix.region }}/news.mp4
+          fi
